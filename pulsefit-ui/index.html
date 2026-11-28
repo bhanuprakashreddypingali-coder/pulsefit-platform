@@ -170,15 +170,16 @@
         <div class="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-md space-y-4">
           <div class="border-b border-slate-700 pb-3 flex justify-between items-center">
             <div>
-              <h3 class="text-lg font-bold text-white flex items-center gap-2">
+              <h3 id="memFormTitle" class="text-lg font-bold text-white flex items-center gap-2">
                 <i class="fa-solid fa-user-plus text-cyan-400"></i> Create Member - Manual User Input
               </h3>
               <p class="text-xs text-slate-400">Member Service isolates profile records, medical fitness, and home club.</p>
             </div>
-            <span class="text-xs bg-slate-700 px-2.5 py-1 rounded text-cyan-400 font-mono">POST /members</span>
+            <span id="memFormBadge" class="text-xs bg-slate-700 px-2.5 py-1 rounded text-cyan-400 font-mono">POST /members</span>
           </div>
 
           <form onsubmit="event.preventDefault(); submitCreateMember();" class="space-y-3">
+            <input id="memInId" type="hidden" value="" />
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-semibold text-slate-300 mb-1">Member Code (Leave empty for auto)</label>
@@ -221,9 +222,14 @@
               <label for="memInClearance" class="text-xs text-slate-300">Medical Fitness Clearance Granted (Required for Turnstile entry)</label>
             </div>
 
-            <button type="submit" class="w-full py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-xl shadow-lg transition text-xs flex items-center justify-center gap-2">
-              <i class="fa-solid fa-paper-plane"></i> Submit Member Registration (POST /members)
-            </button>
+            <div class="flex gap-2">
+              <button id="memSubmitBtn" type="submit" class="flex-1 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-xl shadow-lg transition text-xs flex items-center justify-center gap-2">
+                <i class="fa-solid fa-paper-plane"></i> Submit Member Registration (POST /members)
+              </button>
+              <button id="memCancelBtn" type="button" onclick="cancelEditMember()" class="hidden px-4 py-2.5 bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold rounded-xl transition text-xs">
+                <i class="fa-solid fa-xmark"></i> Cancel
+              </button>
+            </div>
           </form>
         </div>
 
@@ -271,6 +277,7 @@
                 <th class="py-2.5 px-3">Home Facility</th>
                 <th class="py-2.5 px-3">Medical Clearance</th>
                 <th class="py-2.5 px-3">Status</th>
+                <th class="py-2.5 px-3 text-center">Actions (CRUD)</th>
               </tr>
             </thead>
             <tbody id="membersTableBody" class="divide-y divide-slate-700/50">
@@ -285,16 +292,20 @@
     <div id="view-subscriptions" class="hidden space-y-6">
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-        <!-- Form 1: Create Plan -->
+        <!-- Form 1: Create / Edit Plan -->
         <div class="bg-slate-800 rounded-2xl p-5 border border-slate-700 shadow-md space-y-3">
-          <div class="border-b border-slate-700 pb-2">
-            <h3 class="text-base font-bold text-white flex items-center gap-2">
-              <i class="fa-solid fa-plus-circle text-amber-400"></i> 1. Create Custom Plan
-            </h3>
-            <p class="text-[11px] text-slate-400">POST /subscriptions/plans</p>
+          <div class="border-b border-slate-700 pb-2 flex justify-between items-center">
+            <div>
+              <h3 id="planFormTitle" class="text-base font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-plus-circle text-amber-400"></i> 1. Create Custom Plan
+              </h3>
+              <p class="text-[11px] text-slate-400">Configure plan parameters & access rules</p>
+            </div>
+            <span id="planFormBadge" class="text-xs bg-slate-700 px-2 py-0.5 rounded text-amber-400 font-mono">POST /plans</span>
           </div>
 
           <form onsubmit="event.preventDefault(); submitCreatePlan();" class="space-y-2 text-xs">
+            <input id="planInId" type="hidden" value="" />
             <div>
               <label class="block text-slate-300 mb-0.5">Plan Code <span class="text-rose-400">*</span></label>
               <input id="planInCode" type="text" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-amber-400 focus:outline-none" placeholder="e.g. PLAN-PLATINUM" />
@@ -325,9 +336,14 @@
               <label class="block text-slate-300 mb-0.5">Allowed Facilities <span class="text-rose-400">*</span></label>
               <input id="planInFacilities" type="text" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-cyan-400 focus:outline-none" placeholder="'FAC-DOWNTOWN,FAC-UPTOWN' or '*'" value="*" />
             </div>
-            <button type="submit" class="w-full py-2 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-lg shadow transition mt-2">
-              Create Plan
-            </button>
+            <div class="flex gap-2 mt-2">
+              <button id="planSubmitBtn" type="submit" class="flex-1 py-2 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-lg shadow transition flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-plus"></i> Create Plan (POST /plans)
+              </button>
+              <button id="planCancelBtn" type="button" onclick="cancelEditPlan()" class="hidden px-3 py-2 bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold rounded-lg transition">
+                <i class="fa-solid fa-xmark"></i> Cancel
+              </button>
+            </div>
           </form>
         </div>
 
@@ -395,6 +411,37 @@
 
       </div>
 
+      <!-- Membership Plans Live Table (Full CRUD) -->
+      <div class="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-md">
+        <div class="flex justify-between items-center mb-3">
+          <h4 class="font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-tags text-amber-400"></i> Available Membership Plans Live Directory (Full CRUD)
+          </h4>
+          <button onclick="loadPlans()" class="px-3 py-1 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs font-semibold text-slate-200">
+            <i class="fa-solid fa-arrows-rotate"></i> Refresh Plans
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs text-slate-300">
+            <thead class="bg-slate-900/60 uppercase text-slate-400 border-b border-slate-700">
+              <tr>
+                <th class="py-2.5 px-3">ID</th>
+                <th class="py-2.5 px-3">Code</th>
+                <th class="py-2.5 px-3">Plan Name</th>
+                <th class="py-2.5 px-3">Tier</th>
+                <th class="py-2.5 px-3">Duration</th>
+                <th class="py-2.5 px-3">Price</th>
+                <th class="py-2.5 px-3">Allowed Facilities</th>
+                <th class="py-2.5 px-3 text-center">Actions (CRUD)</th>
+              </tr>
+            </thead>
+            <tbody id="plansTableBody" class="divide-y divide-slate-700/50">
+              <tr><td colspan="8" class="text-center py-3 text-slate-500">Loading plans...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- Active Subscriptions Table -->
       <div class="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-md">
         <div class="flex justify-between items-center mb-3">
@@ -417,10 +464,11 @@
                 <th class="py-2.5 px-3">End Date</th>
                 <th class="py-2.5 px-3">Renewals</th>
                 <th class="py-2.5 px-3">Status</th>
+                <th class="py-2.5 px-3 text-center">Actions</th>
               </tr>
             </thead>
             <tbody id="subsTableBody" class="divide-y divide-slate-700/50">
-              <tr><td colspan="8" class="text-center py-3 text-slate-500">Loading subscriptions...</td></tr>
+              <tr><td colspan="9" class="text-center py-3 text-slate-500">Loading subscriptions...</td></tr>
             </tbody>
           </table>
         </div>
@@ -592,7 +640,7 @@
     window.onload = function() {
       updateAuthUI();
       loadMembers();
-      loadSubscriptions();
+      loadSubscriptions(); loadPlans();
       loadAttendanceLogs();
     };
 
@@ -622,7 +670,7 @@
       document.getElementById('tab-' + tab).className = "px-4 py-2 rounded-xl bg-emerald-600 text-white flex items-center gap-2 shadow";
 
       if (tab === 'members') loadMembers();
-      if (tab === 'subscriptions') loadSubscriptions();
+      if (tab === 'subscriptions') loadSubscriptions(); loadPlans();
       if (tab === 'analytics') { loadAttendanceLogs(); submitQueryAnalytics(); }
     }
 
@@ -721,7 +769,10 @@
     // =========================================================================
     // 2. CREATE MEMBER PROFILE (USER INPUT -> OUTPUT DISPLAY)
     // =========================================================================
+    let membersCache = [];
+
     async function submitCreateMember() {
+      const editId = document.getElementById('memInId').value;
       const memberCode = document.getElementById('memInCode').value.trim();
       const fullName = document.getElementById('memInName').value.trim();
       const email = document.getElementById('memInEmail').value.trim();
@@ -733,11 +784,15 @@
       const payload = { fullName, email, phone, homeFacilityId, status, medicalClearance };
       if (memberCode) payload.memberCode = memberCode;
 
-      document.getElementById('memInputJson').innerText = JSON.stringify(payload, null, 2);
+      const method = editId ? 'PUT' : 'POST';
+      const endpoint = editId ? `${GATEWAY_URL}/members/${editId}` : `${GATEWAY_URL}/members`;
+
+      document.getElementById('memInputJson').innerText = `${method} ${endpoint}
+` + JSON.stringify(payload, null, 2);
 
       try {
-        const res = await fetch(`${GATEWAY_URL}/members`, {
-          method: 'POST',
+        const res = await fetch(endpoint, {
+          method: method,
           headers: getAuthHeaders(),
           body: JSON.stringify(payload)
         });
@@ -747,8 +802,73 @@
         document.getElementById('memOutputJson').innerText = JSON.stringify(data, null, 2);
 
         if (res.ok) {
+          cancelEditMember();
           loadMembers();
-          alert(`Member created successfully! Code: ${data.memberCode}`);
+          alert(editId ? `Member #${editId} updated successfully!` : `Member created successfully! Code: ${data.memberCode}`);
+        }
+      } catch (err) {
+        document.getElementById('memOutputJson').innerText = `Error: ${err.message}`;
+      }
+    }
+
+    function editMemberRow(id) {
+      const m = membersCache.find(x => x.id === id);
+      if (!m) return;
+      document.getElementById('memInId').value = m.id;
+      document.getElementById('memInCode').value = m.memberCode || '';
+      document.getElementById('memInName').value = m.fullName || '';
+      document.getElementById('memInEmail').value = m.email || '';
+      document.getElementById('memInPhone').value = m.phone || '';
+      document.getElementById('memInFacility').value = m.homeFacilityId || 'FAC-DOWNTOWN';
+      document.getElementById('memInStatus').value = m.status || 'ACTIVE';
+      document.getElementById('memInClearance').checked = !!m.medicalClearance;
+
+      document.getElementById('memFormTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-400"></i> Update Member #${m.id} (${m.memberCode})`;
+      document.getElementById('memFormBadge').innerText = `PUT /members/${m.id}`;
+      document.getElementById('memFormBadge').className = "text-xs bg-amber-500/20 text-amber-400 px-2.5 py-1 rounded font-mono";
+      document.getElementById('memSubmitBtn').innerHTML = `<i class="fa-solid fa-save"></i> Save Member Updates (PUT /members/${m.id})`;
+      document.getElementById('memSubmitBtn').className = "flex-1 py-2.5 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl shadow-lg transition text-xs flex items-center justify-center gap-2";
+      document.getElementById('memCancelBtn').classList.remove('hidden');
+
+      document.getElementById('view-members').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function cancelEditMember() {
+      document.getElementById('memInId').value = '';
+      document.getElementById('memInCode').value = '';
+      document.getElementById('memInName').value = '';
+      document.getElementById('memInEmail').value = '';
+      document.getElementById('memInPhone').value = '';
+      document.getElementById('memInFacility').value = 'FAC-DOWNTOWN';
+      document.getElementById('memInStatus').value = 'ACTIVE';
+      document.getElementById('memInClearance').checked = true;
+
+      document.getElementById('memFormTitle').innerHTML = `<i class="fa-solid fa-user-plus text-cyan-400"></i> Create Member - Manual User Input`;
+      document.getElementById('memFormBadge').innerText = `POST /members`;
+      document.getElementById('memFormBadge').className = "text-xs bg-slate-700 px-2.5 py-1 rounded text-cyan-400 font-mono";
+      document.getElementById('memSubmitBtn').innerHTML = `<i class="fa-solid fa-paper-plane"></i> Submit Member Registration (POST /members)`;
+      document.getElementById('memSubmitBtn').className = "flex-1 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-xl shadow-lg transition text-xs flex items-center justify-center gap-2";
+      document.getElementById('memCancelBtn').classList.add('hidden');
+    }
+
+    async function deleteMemberRow(id, name) {
+      if (!confirm(`Are you sure you want to DELETE Member #${id} (${name})?`)) return;
+
+      document.getElementById('memInputJson').innerText = `DELETE ${GATEWAY_URL}/members/${id}`;
+
+      try {
+        const res = await fetch(`${GATEWAY_URL}/members/${id}`, {
+          method: 'DELETE',
+          headers: getAuthHeaders()
+        });
+        const data = await res.json();
+        document.getElementById('memOutputStatus').innerText = res.status + " " + res.statusText;
+        document.getElementById('memOutputStatus').className = res.ok ? "text-xs px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400" : "text-xs px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-400";
+        document.getElementById('memOutputJson').innerText = JSON.stringify(data, null, 2);
+
+        if (res.ok) {
+          loadMembers();
+          alert(`Member #${id} deleted successfully!`);
         }
       } catch (err) {
         document.getElementById('memOutputJson').innerText = `Error: ${err.message}`;
@@ -758,7 +878,10 @@
     // =========================================================================
     // 3. CREATE PLAN & ASSIGN PLAN (USER INPUT -> OUTPUT DISPLAY)
     // =========================================================================
+    let plansCache = [];
+
     async function submitCreatePlan() {
+      const editId = document.getElementById('planInId').value;
       const planCode = document.getElementById('planInCode').value.trim();
       const name = document.getElementById('planInName').value.trim();
       const price = parseFloat(document.getElementById('planInPrice').value);
@@ -766,21 +889,128 @@
       const tier = document.getElementById('planInTier').value;
       const allowedFacilityIds = document.getElementById('planInFacilities').value.trim();
 
-      const payload = { planCode, name, price, durationDays, tier, allowedFacilityIds };
-      document.getElementById('subInputJson').innerText = JSON.stringify(payload, null, 2);
+      const payload = { name, price, durationDays, tier, allowedFacilityIds };
+      if (planCode) payload.planCode = planCode;
+
+      const method = editId ? 'PUT' : 'POST';
+      const endpoint = editId ? `${GATEWAY_URL}/subscriptions/plans/${editId}` : `${GATEWAY_URL}/subscriptions/plans`;
+
+      document.getElementById('subInputJson').innerText = `${method} ${endpoint}
+` + JSON.stringify(payload, null, 2);
 
       try {
-        const res = await fetch(`${GATEWAY_URL}/subscriptions/plans`, {
-          method: 'POST',
+        const res = await fetch(endpoint, {
+          method: method,
           headers: getAuthHeaders(),
           body: JSON.stringify(payload)
         });
         const data = await res.json();
         document.getElementById('subOutputStatus').innerText = res.status + " " + res.statusText;
+        document.getElementById('subOutputStatus').className = res.ok ? "text-xs px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400" : "text-xs px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-400";
         document.getElementById('subOutputJson').innerText = JSON.stringify(data, null, 2);
-        if (res.ok) alert(`Plan created successfully: ${data.name}`);
+
+        if (res.ok) {
+          cancelEditPlan();
+          loadPlans();
+          alert(editId ? `Plan #${editId} updated successfully!` : `Plan created successfully: ${data.name}`);
+        }
       } catch (err) {
         document.getElementById('subOutputJson').innerText = `Error: ${err.message}`;
+      }
+    }
+
+    function editPlanRow(id) {
+      const p = plansCache.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('planInId').value = p.id;
+      document.getElementById('planInCode').value = p.planCode || '';
+      document.getElementById('planInName').value = p.name || '';
+      document.getElementById('planInPrice').value = p.price || 0;
+      document.getElementById('planInDays').value = p.durationDays || 30;
+      document.getElementById('planInTier').value = p.tier || 'SINGLE_CENTER';
+      document.getElementById('planInFacilities').value = p.allowedFacilityIds || '*';
+
+      document.getElementById('planFormTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-400"></i> Update Plan #${p.id}`;
+      document.getElementById('planFormBadge').innerText = `PUT /plans/${p.id}`;
+      document.getElementById('planFormBadge').className = "text-xs bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded font-mono";
+      document.getElementById('planSubmitBtn').innerHTML = `<i class="fa-solid fa-save"></i> Save Plan Updates (PUT /plans/${p.id})`;
+      document.getElementById('planCancelBtn').classList.remove('hidden');
+
+      document.getElementById('view-subscriptions').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function cancelEditPlan() {
+      document.getElementById('planInId').value = '';
+      document.getElementById('planInCode').value = '';
+      document.getElementById('planInName').value = '';
+      document.getElementById('planInPrice').value = '';
+      document.getElementById('planInDays').value = '';
+      document.getElementById('planInTier').value = 'SINGLE_CENTER';
+      document.getElementById('planInFacilities').value = '*';
+
+      document.getElementById('planFormTitle').innerHTML = `<i class="fa-solid fa-plus-circle text-amber-400"></i> 1. Create Custom Plan`;
+      document.getElementById('planFormBadge').innerText = `POST /plans`;
+      document.getElementById('planFormBadge').className = "text-xs bg-slate-700 px-2 py-0.5 rounded text-amber-400 font-mono";
+      document.getElementById('planSubmitBtn').innerHTML = `<i class="fa-solid fa-plus"></i> Create Plan (POST /plans)`;
+      document.getElementById('planCancelBtn').classList.add('hidden');
+    }
+
+    async function deletePlanRow(id, name) {
+      if (!confirm(`Are you sure you want to DELETE Plan #${id} (${name})?`)) return;
+
+      document.getElementById('subInputJson').innerText = `DELETE ${GATEWAY_URL}/subscriptions/plans/${id}`;
+
+      try {
+        const res = await fetch(`${GATEWAY_URL}/subscriptions/plans/${id}`, {
+          method: 'DELETE',
+          headers: getAuthHeaders()
+        });
+        const data = await res.json();
+        document.getElementById('subOutputStatus').innerText = res.status + " " + res.statusText;
+        document.getElementById('subOutputJson').innerText = JSON.stringify(data, null, 2);
+
+        if (res.ok) {
+          loadPlans();
+          alert(`Plan #${id} deleted successfully!`);
+        }
+      } catch (err) {
+        document.getElementById('subOutputJson').innerText = `Error: ${err.message}`;
+      }
+    }
+
+    async function loadPlans() {
+      try {
+        const res = await fetch(`${GATEWAY_URL}/subscriptions/plans`, { headers: getAuthHeaders() });
+        if (!res.ok) return;
+        const plans = await res.json();
+        plansCache = plans;
+        const tbody = document.getElementById('plansTableBody');
+        tbody.innerHTML = '';
+        plans.forEach(p => {
+          const row = document.createElement('tr');
+          row.className = "hover:bg-slate-700/30 transition";
+          const safeName = (p.name || '').replace(/'/g, "\\'");
+          row.innerHTML = `
+            <td class="py-2.5 px-3 font-mono text-slate-400">#${p.id}</td>
+            <td class="py-2.5 px-3 font-mono font-semibold text-amber-400">${p.planCode || 'N/A'}</td>
+            <td class="py-2.5 px-3 font-medium text-white">${p.name}</td>
+            <td class="py-2.5 px-3 font-mono text-xs text-slate-300">${p.tier}</td>
+            <td class="py-2.5 px-3 font-mono text-slate-300">${p.durationDays} days</td>
+            <td class="py-2.5 px-3 font-semibold text-emerald-400">$${p.price}</td>
+            <td class="py-2.5 px-3 font-mono text-xs text-cyan-400">${p.allowedFacilityIds}</td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap">
+              <button onclick="editPlanRow(${p.id})" class="px-2 py-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 rounded font-semibold text-[11px] mr-1.5 transition">
+                <i class="fa-solid fa-pen-to-square"></i> Edit (PUT)
+              </button>
+              <button onclick="deletePlanRow(${p.id}, '${safeName}')" class="px-2 py-1 bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 rounded font-semibold text-[11px] transition">
+                <i class="fa-solid fa-trash"></i> Delete (DELETE)
+              </button>
+            </td>
+          `;
+          tbody.appendChild(row);
+        });
+      } catch (e) {
+        console.error('Error loading plans table:', e);
       }
     }
 
@@ -802,7 +1032,7 @@
         document.getElementById('subOutputStatus').innerText = res.status + " " + res.statusText;
         document.getElementById('subOutputJson').innerText = JSON.stringify(data, null, 2);
         if (res.ok) {
-          loadSubscriptions();
+          loadSubscriptions(); loadPlans();
           alert(`Plan assigned to member! Subscription ID: #${data.id}`);
         }
       } catch (err) {
@@ -810,6 +1040,10 @@
       }
     }
 
+    async function quickRenewSubscription(id) {
+      document.getElementById('subInRenewId').value = id;
+      await submitRenewSubscription();
+    }
     async function submitRenewSubscription() {
       const id = document.getElementById('subInRenewId').value.trim();
       if (!id) return alert('Please enter a Subscription ID');
@@ -825,7 +1059,7 @@
         document.getElementById('subOutputStatus').innerText = res.status + " " + res.statusText;
         document.getElementById('subOutputJson').innerText = JSON.stringify(data, null, 2);
         if (res.ok) {
-          loadSubscriptions();
+          loadSubscriptions(); loadPlans();
           alert(`Subscription #${id} renewed until ${data.endDate}!`);
         }
       } catch (err) {
@@ -898,11 +1132,13 @@
         const res = await fetch(`${GATEWAY_URL}/members`, { headers: getAuthHeaders() });
         if (!res.ok) return;
         const members = await res.json();
+        membersCache = members;
         const tbody = document.getElementById('membersTableBody');
         tbody.innerHTML = '';
         members.forEach(m => {
           const row = document.createElement('tr');
           row.className = "hover:bg-slate-700/30 transition";
+          const safeName = (m.fullName || '').replace(/'/g, "\\'");
           row.innerHTML = `
             <td class="py-2.5 px-3 font-mono text-slate-400">#${m.id}</td>
             <td class="py-2.5 px-3 font-mono font-semibold text-cyan-400">${m.memberCode}</td>
@@ -911,6 +1147,14 @@
             <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-slate-700 text-xs">${m.homeFacilityId}</span></td>
             <td class="py-2.5 px-3">${m.medicalClearance ? '<span class="text-emerald-400 font-semibold"><i class="fa-solid fa-check"></i> Cleared</span>' : '<span class="text-rose-400 font-semibold"><i class="fa-solid fa-xmark"></i> Pending</span>'}</td>
             <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-xs ${m.status === 'ACTIVE' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">${m.status}</span></td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap">
+              <button onclick="editMemberRow(${m.id})" class="px-2 py-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 rounded font-semibold text-[11px] mr-1.5 transition">
+                <i class="fa-solid fa-pen-to-square"></i> Edit (PUT)
+              </button>
+              <button onclick="deleteMemberRow(${m.id}, '${safeName}')" class="px-2 py-1 bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 rounded font-semibold text-[11px] transition">
+                <i class="fa-solid fa-trash"></i> Delete (DELETE)
+              </button>
+            </td>
           `;
           tbody.appendChild(row);
         });
@@ -938,6 +1182,11 @@
             <td class="py-2.5 px-3 font-mono text-slate-300">${s.endDate}</td>
             <td class="py-2.5 px-3 font-semibold">${s.renewalCount}</td>
             <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-xs ${s.status === 'ACTIVE' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">${s.status}</span></td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap">
+              <button onclick="quickRenewSubscription(${s.id})" class="px-2.5 py-1 bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 rounded font-semibold text-[11px] transition">
+                <i class="fa-solid fa-arrows-rotate"></i> Renew (+Days)
+              </button>
+            </td>
           `;
           tbody.appendChild(row);
         });

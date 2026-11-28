@@ -30,7 +30,7 @@ public class PulseFitInteractiveCLI {
         boolean running = true;
         while (running) {
             printMenu();
-            System.out.print("👉 Select Option (0-12): ");
+            System.out.print("👉 Select Option (0-16): ");
             String choice = scanner.nextLine().trim();
 
             switch (choice) {
@@ -47,27 +47,39 @@ public class PulseFitInteractiveCLI {
                     handleListMembers();
                     break;
                 case "5":
-                    handleCreatePlan();
+                    handleUpdateMember();
                     break;
                 case "6":
-                    handleListPlans();
+                    handleDeleteMember();
                     break;
                 case "7":
-                    handleAssignPlan();
+                    handleCreatePlan();
                     break;
                 case "8":
-                    handleRenewSubscription();
+                    handleListPlans();
                     break;
                 case "9":
-                    handleTurnstileCheckIn();
+                    handleUpdatePlan();
                     break;
                 case "10":
-                    handleTurnstileCheckOut();
+                    handleDeletePlan();
                     break;
                 case "11":
-                    handleFacilityAnalytics();
+                    handleAssignPlan();
                     break;
                 case "12":
+                    handleRenewSubscription();
+                    break;
+                case "13":
+                    handleTurnstileCheckIn();
+                    break;
+                case "14":
+                    handleTurnstileCheckOut();
+                    break;
+                case "15":
+                    handleFacilityAnalytics();
+                    break;
+                case "16":
                     handleViewAttendanceLogs();
                     break;
                 case "0":
@@ -75,7 +87,7 @@ public class PulseFitInteractiveCLI {
                     System.out.println("\n👋 Exiting PulseFit Interactive Console. Good luck with your review!");
                     break;
                 default:
-                    System.out.println("❌ Invalid choice. Please enter a number between 0 and 12.");
+                    System.out.println("❌ Invalid choice. Please enter a number between 0 and 16.");
             }
 
             if (running) {
@@ -98,19 +110,23 @@ public class PulseFitInteractiveCLI {
         System.out.println("🔐 AUTHENTICATION SERVICE (:8081):");
         System.out.println("  [1] Manual User Login (Get JWT Token)");
         System.out.println("  [2] Register New User Account");
-        System.out.println("\n👤 MEMBER SERVICE (:8082):");
-        System.out.println("  [3] Create Member Profile (Manual Inputs)");
-        System.out.println("  [4] List All Registered Members");
-        System.out.println("\n💳 SUBSCRIPTION SERVICE (:8083):");
-        System.out.println("  [5] Create New Membership Plan (Custom Tier & Facilities)");
-        System.out.println("  [6] View All Available Membership Plans");
-        System.out.println("  [7] Assign Membership Plan to a Member");
-        System.out.println("  [8] Renew Member Subscription");
+        System.out.println("\n👤 MEMBER SERVICE (:8082 - 100% CRUD):");
+        System.out.println("  [3] Create Member Profile [C] (POST /members)");
+        System.out.println("  [4] List All Registered Members [R] (GET /members)");
+        System.out.println("  [5] Update Member Profile [U] (PUT /members/{id})");
+        System.out.println("  [6] Delete Member Record [D] (DELETE /members/{id})");
+        System.out.println("\n💳 SUBSCRIPTION SERVICE (:8083 - 100% CRUD):");
+        System.out.println("  [7] Create Membership Plan [C] (POST /subscriptions/plans)");
+        System.out.println("  [8] View All Membership Plans [R] (GET /subscriptions/plans)");
+        System.out.println("  [9] Update Membership Plan [U] (PUT /subscriptions/plans/{id})");
+        System.out.println(" [10] Delete Membership Plan [D] (DELETE /subscriptions/plans/{id})");
+        System.out.println(" [11] Assign Membership Plan to Member (POST /subscriptions/assign)");
+        System.out.println(" [12] Renew Member Subscription (POST /subscriptions/{id}/renew)");
         System.out.println("\n🚪 ATTENDANCE & TURNSTILE GATE SERVICE (:8084):");
-        System.out.println("  [9] Simulate Turnstile Badge Swipe (Check-In - Inter-Service Feign RPC)");
-        System.out.println(" [10] Member Check-Out");
-        System.out.println(" [11] View Facility Footfall & Access Analytics");
-        System.out.println(" [12] View Recent Attendance Audit Records");
+        System.out.println(" [13] Simulate Turnstile Badge Swipe (Check-In - Inter-Service Feign RPC)");
+        System.out.println(" [14] Member Check-Out (POST /attendance/check-out)");
+        System.out.println(" [15] View Facility Footfall & Access Analytics (GET /attendance/analytics/facility/{id})");
+        System.out.println(" [16] View Recent Attendance Audit Records (GET /attendance/all)");
         System.out.println("--------------------------------------------------------------------------------");
         System.out.println("  [0] Exit");
         System.out.println("--------------------------------------------------------------------------------");
@@ -310,6 +326,161 @@ public class PulseFitInteractiveCLI {
     // =========================================================================
     // HTTP CLIENT HELPERS WITH LIVE INPUT & OUTPUT LOGGING
     // =========================================================================
+
+    // =========================================================================
+    // 5. UPDATE MEMBER PROFILE (PUT /members/{id})
+    // =========================================================================
+    private static void handleUpdateMember() {
+        System.out.println("\n>>> [5] UPDATE MEMBER PROFILE (MEMBER SERVICE - PUT /members/{id})");
+        System.out.print("Enter Member Database ID to Update (e.g. 1, 2, 3): ");
+        String id = scanner.nextLine().trim();
+        if (id.isEmpty()) return;
+
+        System.out.print("Enter Updated Full Name: ");
+        String name = scanner.nextLine().trim();
+        System.out.print("Enter Updated Email: ");
+        String email = scanner.nextLine().trim();
+        System.out.print("Enter Updated Phone: ");
+        String phone = scanner.nextLine().trim();
+        System.out.print("Enter Home Facility ID (e.g. FAC-UPTOWN): ");
+        String facility = scanner.nextLine().trim();
+        System.out.print("Enter Status (ACTIVE / INACTIVE / SUSPENDED): ");
+        String status = scanner.nextLine().trim();
+        if (status.isEmpty()) status = "ACTIVE";
+        System.out.print("Medical Clearance Granted? (yes/no): ");
+        boolean clearance = scanner.nextLine().trim().equalsIgnoreCase("yes");
+
+        String payload = String.format("{\"fullName\":\"%s\",\"email\":\"%s\",\"phone\":\"%s\",\"homeFacilityId\":\"%s\",\"status\":\"%s\",\"medicalClearance\":%b}",
+                name, email, phone, facility, status, clearance);
+
+        executePut("/members/" + id, payload, true);
+    }
+
+    // =========================================================================
+    // 6. DELETE MEMBER PROFILE (DELETE /members/{id})
+    // =========================================================================
+    private static void handleDeleteMember() {
+        System.out.println("\n>>> [6] DELETE MEMBER (MEMBER SERVICE - DELETE /members/{id})");
+        System.out.print("Enter Member Database ID to Delete: ");
+        String id = scanner.nextLine().trim();
+        if (id.isEmpty()) return;
+
+        System.out.print("Are you sure you want to delete member #" + id + "? (yes/no): ");
+        if (scanner.nextLine().trim().equalsIgnoreCase("yes")) {
+            executeDelete("/members/" + id, true);
+        } else {
+            System.out.println("Deletion canceled.");
+        }
+    }
+
+    // =========================================================================
+    // 9. UPDATE MEMBERSHIP PLAN (PUT /subscriptions/plans/{id})
+    // =========================================================================
+    private static void handleUpdatePlan() {
+        System.out.println("\n>>> [9] UPDATE MEMBERSHIP PLAN (SUBSCRIPTION SERVICE - PUT /subscriptions/plans/{id})");
+        System.out.print("Enter Plan Database ID to Update (e.g. 1, 2, 3): ");
+        String id = scanner.nextLine().trim();
+        if (id.isEmpty()) return;
+
+        System.out.print("Enter Updated Plan Name: ");
+        String name = scanner.nextLine().trim();
+        System.out.print("Enter Updated Price (e.g. 49.99): ");
+        String price = scanner.nextLine().trim();
+        System.out.print("Enter Updated Duration Days (e.g. 60): ");
+        String days = scanner.nextLine().trim();
+        System.out.print("Enter Tier (SINGLE_CENTER / MULTI_CENTER_REGIONAL / ALL_ACCESS_NATIONAL): ");
+        String tier = scanner.nextLine().trim();
+        System.out.print("Enter Allowed Facilities (e.g. FAC-DOWNTOWN or *): ");
+        String facilities = scanner.nextLine().trim();
+
+        String payload = String.format("{\"name\":\"%s\",\"price\":%s,\"durationDays\":%s,\"tier\":\"%s\",\"allowedFacilityIds\":\"%s\"}",
+                name, price.isEmpty() ? "39.99" : price, days.isEmpty() ? "30" : days, tier.isEmpty() ? "SINGLE_CENTER" : tier, facilities.isEmpty() ? "*" : facilities);
+
+        executePut("/subscriptions/plans/" + id, payload, true);
+    }
+
+    // =========================================================================
+    // 10. DELETE MEMBERSHIP PLAN (DELETE /subscriptions/plans/{id})
+    // =========================================================================
+    private static void handleDeletePlan() {
+        System.out.println("\n>>> [10] DELETE MEMBERSHIP PLAN (SUBSCRIPTION SERVICE - DELETE /subscriptions/plans/{id})");
+        System.out.print("Enter Plan Database ID to Delete: ");
+        String id = scanner.nextLine().trim();
+        if (id.isEmpty()) return;
+
+        System.out.print("Are you sure you want to delete plan #" + id + "? (yes/no): ");
+        if (scanner.nextLine().trim().equalsIgnoreCase("yes")) {
+            executeDelete("/subscriptions/plans/" + id, true);
+        } else {
+            System.out.println("Deletion canceled.");
+        }
+    }
+
+    private static void executePut(String path, String jsonPayload, boolean authRequired) {
+        String url = GATEWAY_URL + path;
+        System.out.println("\n=========================== REQUEST DISPATCH ===========================");
+        System.out.println("PUT " + url);
+        System.out.println("Payload: " + jsonPayload);
+        System.out.println("Headers: Content-Type: application/json | " + (authRequired && !jwtToken.isEmpty() ? "Authorization: Bearer <JWT>" : "None"));
+        System.out.println("========================================================================");
+
+        try {
+            HttpRequest.Builder builder = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofSeconds(10))
+                    .header("Content-Type", "application/json")
+                    .PUT(HttpRequest.BodyPublishers.ofString(jsonPayload));
+
+            if (authRequired && !jwtToken.isEmpty()) {
+                builder.header("Authorization", "Bearer " + jwtToken);
+            }
+
+            long startTime = System.currentTimeMillis();
+            HttpResponse<String> response = client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+            long duration = System.currentTimeMillis() - startTime;
+
+            System.out.println("\n========================== RESPONSE RECEIVED ===========================");
+            System.out.println("HTTP Status Code: " + response.statusCode() + " | Round-trip Time: " + duration + " ms");
+            System.out.println("Response Body:\n" + prettyPrintJson(response.body()));
+            System.out.println("========================================================================");
+
+        } catch (IOException | InterruptedException e) {
+            System.err.println("❌ Connection Error: Unable to reach API Gateway at " + GATEWAY_URL + ". Is it running?");
+            System.err.println("Details: " + e.getMessage());
+        }
+    }
+
+    private static void executeDelete(String path, boolean authRequired) {
+        String url = GATEWAY_URL + path;
+        System.out.println("\n=========================== REQUEST DISPATCH ===========================");
+        System.out.println("DELETE " + url);
+        System.out.println("Headers: " + (authRequired && !jwtToken.isEmpty() ? "Authorization: Bearer <JWT>" : "None"));
+        System.out.println("========================================================================");
+
+        try {
+            HttpRequest.Builder builder = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofSeconds(10))
+                    .DELETE();
+
+            if (authRequired && !jwtToken.isEmpty()) {
+                builder.header("Authorization", "Bearer " + jwtToken);
+            }
+
+            long startTime = System.currentTimeMillis();
+            HttpResponse<String> response = client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+            long duration = System.currentTimeMillis() - startTime;
+
+            System.out.println("\n========================== RESPONSE RECEIVED ===========================");
+            System.out.println("HTTP Status Code: " + response.statusCode() + " | Round-trip Time: " + duration + " ms");
+            System.out.println("Response Body:\n" + prettyPrintJson(response.body()));
+            System.out.println("========================================================================");
+
+        } catch (IOException | InterruptedException e) {
+            System.err.println("❌ Connection Error: Unable to reach API Gateway at " + GATEWAY_URL + ". Is it running?");
+            System.err.println("Details: " + e.getMessage());
+        }
+    }
     private static void executePost(String path, String jsonPayload, boolean authRequired) {
         String url = GATEWAY_URL + path;
         System.out.println("\n=========================== REQUEST DISPATCH ===========================");
