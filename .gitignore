@@ -1,0 +1,45 @@
+# Compiled class file
+*.class
+
+# Log file
+*.log
+
+# Package Files
+*.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# Maven target directories
+target/
+**/target/
+
+# Eclipse / STS project files
+.metadata/
+.settings/
+.project
+.classpath
+.factorypath
+.springBeans
+bin/
+**/bin/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+out/
+**/out/
+
+# Visual Studio Code
+.vscode/
+
+# OS generated files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store

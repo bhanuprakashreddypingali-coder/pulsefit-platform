@@ -1,0 +1,206 @@
+{
+  "info": {
+    "name": "PulseFit Fitness Platform APIs",
+    "description": "API collection for PulseFit Multi-Facility Fitness Membership & Attendance Tracking Platform via API Gateway (:8080)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Authentication Service",
+      "item": [
+        {
+          "name": "Login as Admin (Get JWT)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}"
+            },
+            "url": { "raw": "http://localhost:8080/auth/login", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "Register New Member Account",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"alex_runner\",\n  \"email\": \"alex@pulsefit.com\",\n  \"password\": \"pass123\",\n  \"role\": \"ROLE_MEMBER\",\n  \"facilityId\": \"FAC-DOWNTOWN\"\n}"
+            },
+            "url": { "raw": "http://localhost:8080/auth/register", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["auth", "register"] }
+          }
+        },
+        {
+          "name": "Validate JWT Token",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "http://localhost:8080/auth/validate?token={{jwt_token}}", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["auth", "validate"], "query": [{ "key": "token", "value": "{{jwt_token}}" }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Member Service",
+      "item": [
+        {
+          "name": "Get All Members",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+            "url": { "raw": "http://localhost:8080/members", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["members"] }
+          }
+        },
+        {
+          "name": "Get Member by Code (PF-1001)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+            "url": { "raw": "http://localhost:8080/members/code/PF-1001", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["members", "code", "PF-1001"] }
+          }
+        },
+        {
+          "name": "Create Member Profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberCode\": \"PF-1004\",\n  \"fullName\": \"David Miller\",\n  \"email\": \"david@example.com\",\n  \"phone\": \"+1-555-0404\",\n  \"homeFacilityId\": \"FAC-DOWNTOWN\",\n  \"medicalClearance\": true,\n  \"status\": \"ACTIVE\"\n}"
+            },
+            "url": { "raw": "http://localhost:8080/members", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["members"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Subscription Service",
+      "item": [
+        {
+          "name": "Get All Membership Plans",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+            "url": { "raw": "http://localhost:8080/subscriptions/plans", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["subscriptions", "plans"] }
+          }
+        },
+        {
+          "name": "Get All Subscriptions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+            "url": { "raw": "http://localhost:8080/subscriptions", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["subscriptions"] }
+          }
+        },
+        {
+          "name": "Assign Plan to Member (Inter-Service Check)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberId\": 1,\n  \"planId\": 3,\n  \"autoRenew\": true\n}"
+            },
+            "url": { "raw": "http://localhost:8080/subscriptions/assign", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["subscriptions", "assign"] }
+          }
+        },
+        {
+          "name": "Renew Subscription by ID",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+            "url": { "raw": "http://localhost:8080/subscriptions/1/renew", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["subscriptions", "1", "renew"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Attendance Service (Turnstile Gate)",
+      "item": [
+        {
+          "name": "Swipe Turnstile Check-In (Gold Pass -> GRANTED)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberCode\": \"PF-1001\",\n  \"facilityId\": \"FAC-UPTOWN\",\n  \"turnstileId\": \"TURNSTILE-01\"\n}"
+            },
+            "url": { "raw": "http://localhost:8080/attendance/check-in", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["attendance", "check-in"] }
+          }
+        },
+        {
+          "name": "Swipe Turnstile Check-In (Bronze Pass at Uptown -> DENIED)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberCode\": \"PF-1002\",\n  \"facilityId\": \"FAC-UPTOWN\",\n  \"turnstileId\": \"TURNSTILE-01\"\n}"
+            },
+            "url": { "raw": "http://localhost:8080/attendance/check-in", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["attendance", "check-in"] }
+          }
+        },
+        {
+          "name": "Swipe Turnstile Check-In (Suspended/No Clearance -> DENIED)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberCode\": \"PF-1003\",\n  \"facilityId\": \"FAC-DOWNTOWN\",\n  \"turnstileId\": \"TURNSTILE-01\"\n}"
+            },
+            "url": { "raw": "http://localhost:8080/attendance/check-in", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["attendance", "check-in"] }
+          }
+        },
+        {
+          "name": "Record Member Check-Out",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberCode\": \"PF-1001\",\n  \"facilityId\": \"FAC-UPTOWN\"\n}"
+            },
+            "url": { "raw": "http://localhost:8080/attendance/check-out", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["attendance", "check-out"] }
+          }
+        },
+        {
+          "name": "Get Facility Footfall Analytics (Downtown)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+            "url": { "raw": "http://localhost:8080/attendance/analytics/facility/FAC-DOWNTOWN", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["attendance", "analytics", "facility", "FAC-DOWNTOWN"] }
+          }
+        },
+        {
+          "name": "Get All Attendance Audit Records",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+            "url": { "raw": "http://localhost:8080/attendance/all", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["attendance", "all"] }
+          }
+        }
+      ]
+    }
+  ]
+}

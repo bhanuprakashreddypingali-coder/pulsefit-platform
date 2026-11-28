@@ -1,0 +1,91 @@
+version: '3.8'
+
+services:
+  eureka-server:
+    build:
+      context: ./eureka-server
+    image: pulsefit/eureka-server:1.0.0
+    container_name: pulsefit-eureka-server
+    ports:
+      - "8762:8762"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+    networks:
+      - pulsefit-net
+
+  api-gateway:
+    build:
+      context: ./api-gateway
+    image: pulsefit/api-gateway:1.0.0
+    container_name: pulsefit-api-gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      - eureka-server
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8762/eureka/
+    networks:
+      - pulsefit-net
+
+  auth-service:
+    build:
+      context: ./auth-service
+    image: pulsefit/auth-service:1.0.0
+    container_name: pulsefit-auth-service
+    ports:
+      - "8081:8081"
+    depends_on:
+      - eureka-server
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8762/eureka/
+    networks:
+      - pulsefit-net
+
+  member-service:
+    build:
+      context: ./member-service
+    image: pulsefit/member-service:1.0.0
+    container_name: pulsefit-member-service
+    ports:
+      - "8082:8082"
+    depends_on:
+      - eureka-server
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8762/eureka/
+    networks:
+      - pulsefit-net
+
+  subscription-service:
+    build:
+      context: ./subscription-service
+    image: pulsefit/subscription-service:1.0.0
+    container_name: pulsefit-subscription-service
+    ports:
+      - "8083:8083"
+    depends_on:
+      - eureka-server
+      - member-service
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8762/eureka/
+    networks:
+      - pulsefit-net
+
+  attendance-service:
+    build:
+      context: ./attendance-service
+    image: pulsefit/attendance-service:1.0.0
+    container_name: pulsefit-attendance-service
+    ports:
+      - "8084:8084"
+    depends_on:
+      - eureka-server
+      - member-service
+      - subscription-service
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8762/eureka/
+    networks:
+      - pulsefit-net
+
+networks:
+  pulsefit-net:
+    driver: bridge

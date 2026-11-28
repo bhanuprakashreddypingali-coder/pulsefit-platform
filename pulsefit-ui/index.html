@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PulseFit Microservices Platform - User Input & Output Console</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    .turnstile-granted {
+      background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+      box-shadow: 0 0 25px rgba(16, 185, 129, 0.4);
+    }
+    .turnstile-denied {
+      background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%);
+      box-shadow: 0 0 25px rgba(239, 68, 68, 0.4);
+    }
+    .turnstile-idle {
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+    }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col font-sans">
+
+  <!-- Header -->
+  <header class="bg-slate-800/90 border-b border-slate-700 backdrop-blur sticky top-0 z-50 px-6 py-4 flex flex-wrap justify-between items-center shadow-lg">
+    <div class="flex items-center space-x-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center font-black text-xl shadow-md">
+        <i class="fa-solid fa-dumbbell text-white"></i>
+      </div>
+      <div>
+        <h1 class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+          PulseFit Health Clubs
+          <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">Membership &amp; Attendance Platform</span>
+        </h1>
+        <p class="text-xs text-slate-400">Multi-Facility Access Control &amp; Subscription Management System</p>
+      </div>
+    </div>
+
+    <!-- Live Gateway & Status Badges -->
+    <div class="flex items-center gap-3 text-xs">
+      <a href="http://localhost:8762" target="_blank" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 transition flex items-center gap-1.5 border border-slate-600">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+        <i class="fa-solid fa-server text-cyan-400"></i> Eureka Registry (:8762)
+      </a>
+      <span class="px-3 py-1.5 rounded-lg bg-slate-700 flex items-center gap-1.5 border border-slate-600">
+        <i class="fa-solid fa-route text-amber-400"></i> API Gateway (:8080)
+      </span>
+      <div id="authStatusBadge" class="px-3 py-1.5 rounded-lg bg-red-500/20 text-red-400 border border-red-500/30 flex items-center gap-1.5 font-medium">
+        <i class="fa-solid fa-lock"></i> Not Logged In
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-6 space-y-6">
+
+    <!-- Navigation Tabs -->
+    <div class="flex flex-wrap gap-2 border-b border-slate-700 pb-3 text-sm font-medium">
+      <button onclick="switchTab('turnstile')" id="tab-turnstile" class="px-4 py-2 rounded-xl bg-emerald-600 text-white flex items-center gap-2 shadow">
+        <i class="fa-solid fa-door-open"></i> 1. Turnstile Gate Swipe (User Input)
+      </button>
+      <button onclick="switchTab('members')" id="tab-members" class="px-4 py-2 rounded-xl text-slate-400 hover:text-white flex items-center gap-2">
+        <i class="fa-solid fa-user-plus"></i> 2. Member Profile (User Input)
+      </button>
+      <button onclick="switchTab('subscriptions')" id="tab-subscriptions" class="px-4 py-2 rounded-xl text-slate-400 hover:text-white flex items-center gap-2">
+        <i class="fa-solid fa-credit-card"></i> 3. Plans &amp; Subscriptions (User Input)
+      </button>
+      <button onclick="switchTab('auth')" id="tab-auth" class="px-4 py-2 rounded-xl text-slate-400 hover:text-white flex items-center gap-2">
+        <i class="fa-solid fa-shield-halved"></i> 4. Login &amp; Register (User Input)
+      </button>
+      <button onclick="switchTab('analytics')" id="tab-analytics" class="px-4 py-2 rounded-xl text-slate-400 hover:text-white flex items-center gap-2">
+        <i class="fa-solid fa-chart-line"></i> 5. Analytics &amp; Audit Logs
+      </button>
+    </div>
+
+    <!-- ==================== TAB 1: TURNSTILE GATE (USER INPUT) ==================== -->
+    <div id="view-turnstile" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- User Input Form -->
+        <div class="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-md space-y-4">
+          <div class="border-b border-slate-700 pb-3 flex justify-between items-center">
+            <div>
+              <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-pen-to-square text-emerald-400"></i> Turnstile Swipe - Manual User Input
+              </h3>
+              <p class="text-xs text-slate-400">Enter custom values to test inter-service Feign verification live.</p>
+            </div>
+            <span class="text-xs bg-slate-700 px-2.5 py-1 rounded text-cyan-400 font-mono">POST /attendance/check-in</span>
+          </div>
+
+          <form onsubmit="event.preventDefault(); submitTurnstileCheckIn();" class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Enter Member Badge Code <span class="text-rose-400">*</span></label>
+              <input id="inMemberCode" type="text" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono text-emerald-400 focus:outline-none focus:border-emerald-500" placeholder="e.g. PF-1001, PF-1002, or your custom code" />
+              <p class="text-[11px] text-slate-500 mt-1">Preset codes: <span class="text-slate-400 font-mono">PF-1001</span> (Gold All-Access), <span class="text-slate-400 font-mono">PF-1002</span> (Bronze Downtown), <span class="text-slate-400 font-mono">PF-1003</span> (Suspended)</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Enter Facility Location ID <span class="text-rose-400">*</span></label>
+              <input id="inFacilityId" type="text" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono text-cyan-400 focus:outline-none focus:border-emerald-500" placeholder="e.g. FAC-DOWNTOWN, FAC-UPTOWN, FAC-SUBURB" value="FAC-DOWNTOWN" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Enter Turnstile Gate Number</label>
+              <input id="inTurnstileId" type="text" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono text-slate-300 focus:outline-none focus:border-emerald-500" placeholder="e.g. TURNSTILE-01" value="TURNSTILE-01" />
+            </div>
+
+            <div class="pt-2 flex gap-3">
+              <button type="submit" class="flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-barcode"></i> Send Swipe Input (Check-In)
+              </button>
+              <button type="button" onclick="submitTurnstileCheckOut()" class="py-3 px-5 bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold rounded-xl transition text-xs flex items-center justify-center gap-2">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i> Check-Out
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Output Display Panel -->
+        <div class="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-md flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex justify-between items-center border-b border-slate-700 pb-3">
+              <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-display text-cyan-400"></i> Turnstile Gate Output Display
+              </h3>
+              <span id="turnstileStatusBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-700 text-slate-300">
+                Gate Standby
+              </span>
+            </div>
+
+            <!-- Dynamic Turnstile Visual Output -->
+            <div id="gateVisualBox" class="turnstile-idle my-4 rounded-2xl p-6 text-center text-white transition-all duration-300 flex flex-col items-center justify-center min-h-[160px]">
+              <div id="gateIcon" class="text-4xl mb-2 text-slate-400">
+                <i class="fa-solid fa-shield-halved"></i>
+              </div>
+              <h2 id="gateHeadline" class="text-xl font-black tracking-wide">WAITING FOR USER INPUT</h2>
+              <p id="gateSubtext" class="text-xs text-slate-300 mt-1 max-w-md">Enter member code and facility, then click "Send Swipe Input".</p>
+            </div>
+          </div>
+
+          <!-- Live Input/Output JSON Inspector -->
+          <div class="space-y-2">
+            <div class="text-xs font-semibold text-slate-300 flex items-center justify-between">
+              <span><i class="fa-solid fa-code text-cyan-400"></i> Live Microservices Request &amp; Response Inspector</span>
+              <span id="turnstileLatency" class="text-slate-500 font-mono text-[11px]">Latency: -- ms</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs font-mono">
+              <div>
+                <span class="text-slate-400 text-[11px]">INPUT PAYLOAD SENT:</span>
+                <pre id="turnstileInputJson" class="bg-slate-950 p-3 rounded-lg border border-slate-700/60 text-emerald-400 overflow-x-auto h-32">{ "message": "No input sent yet" }</pre>
+              </div>
+              <div>
+                <span class="text-slate-400 text-[11px]">OUTPUT RECEIVED (API GATEWAY):</span>
+                <pre id="turnstileOutputJson" class="bg-slate-950 p-3 rounded-lg border border-slate-700/60 text-cyan-400 overflow-x-auto h-32">{ "status": "Waiting" }</pre>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ==================== TAB 2: MEMBER PROFILE (USER INPUT) ==================== -->
+    <div id="view-members" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Member Input Form -->
+        <div class="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-md space-y-4">
+          <div class="border-b border-slate-700 pb-3 flex justify-between items-center">
+            <div>
+              <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-user-plus text-cyan-400"></i> Create Member - Manual User Input
+              </h3>
+              <p class="text-xs text-slate-400">Member Service isolates profile records, medical fitness, and home club.</p>
+            </div>
+            <span class="text-xs bg-slate-700 px-2.5 py-1 rounded text-cyan-400 font-mono">POST /members</span>
+          </div>
+
+          <form onsubmit="event.preventDefault(); submitCreateMember();" class="space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Member Code (Leave empty for auto)</label>
+                <input id="memInCode" type="text" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-slate-200 focus:outline-none focus:border-cyan-500" placeholder="e.g. PF-2001" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Full Name <span class="text-rose-400">*</span></label>
+                <input id="memInName" type="text" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500" placeholder="e.g. Alexander Clark" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Email Address <span class="text-rose-400">*</span></label>
+                <input id="memInEmail" type="email" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500" placeholder="e.g. alex@example.com" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Phone Number</label>
+                <input id="memInPhone" type="text" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500" placeholder="e.g. +1-555-0988" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Home Facility ID <span class="text-rose-400">*</span></label>
+                <input id="memInFacility" type="text" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-cyan-400 focus:outline-none focus:border-cyan-500" placeholder="e.g. FAC-DOWNTOWN" value="FAC-DOWNTOWN" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Account Status</label>
+                <select id="memInStatus" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500">
+                  <option value="ACTIVE">ACTIVE</option>
+                  <option value="INACTIVE">INACTIVE</option>
+                  <option value="SUSPENDED">SUSPENDED</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 pt-1">
+              <input id="memInClearance" type="checkbox" checked class="w-4 h-4 rounded text-emerald-500 focus:ring-0 bg-slate-900 border-slate-700" />
+              <label for="memInClearance" class="text-xs text-slate-300">Medical Fitness Clearance Granted (Required for Turnstile entry)</label>
+            </div>
+
+            <button type="submit" class="w-full py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-xl shadow-lg transition text-xs flex items-center justify-center gap-2">
+              <i class="fa-solid fa-paper-plane"></i> Submit Member Registration (POST /members)
+            </button>
+          </form>
+        </div>
+
+        <!-- Member Output Display Panel -->
+        <div class="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-md space-y-3">
+          <div class="border-b border-slate-700 pb-3 flex justify-between items-center">
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-code text-cyan-400"></i> Member Service Response Output
+            </h3>
+            <span id="memOutputStatus" class="text-xs px-2.5 py-0.5 rounded bg-slate-700 text-slate-400">No output</span>
+          </div>
+
+          <div class="text-xs font-mono space-y-2">
+            <div>
+              <span class="text-slate-400">INPUT SENT:</span>
+              <pre id="memInputJson" class="bg-slate-950 p-2.5 rounded-lg border border-slate-700/60 text-emerald-400 overflow-x-auto h-28">{ "status": "Waiting for form submission" }</pre>
+            </div>
+            <div>
+              <span class="text-slate-400">OUTPUT RECEIVED:</span>
+              <pre id="memOutputJson" class="bg-slate-950 p-2.5 rounded-lg border border-slate-700/60 text-cyan-400 overflow-x-auto h-36">{ "status": "Waiting" }</pre>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Member Registry Table -->
+      <div class="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-md">
+        <div class="flex justify-between items-center mb-3">
+          <h4 class="font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-users text-cyan-400"></i> Registered Members Live Directory
+          </h4>
+          <button onclick="loadMembers()" class="px-3 py-1 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs font-semibold text-slate-200">
+            <i class="fa-solid fa-arrows-rotate"></i> Refresh
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs text-slate-300">
+            <thead class="bg-slate-900/60 uppercase text-slate-400 border-b border-slate-700">
+              <tr>
+                <th class="py-2.5 px-3">ID</th>
+                <th class="py-2.5 px-3">Code</th>
+                <th class="py-2.5 px-3">Full Name</th>
+                <th class="py-2.5 px-3">Email</th>
+                <th class="py-2.5 px-3">Home Facility</th>
+                <th class="py-2.5 px-3">Medical Clearance</th>
+                <th class="py-2.5 px-3">Status</th>
+              </tr>
+            </thead>
+            <tbody id="membersTableBody" class="divide-y divide-slate-700/50">
+              <tr><td colspan="7" class="text-center py-3 text-slate-500">Loading members...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 3: PLANS & SUBSCRIPTIONS (USER INPUT) ==================== -->
+    <div id="view-subscriptions" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- Form 1: Create Plan -->
+        <div class="bg-slate-800 rounded-2xl p-5 border border-slate-700 shadow-md space-y-3">
+          <div class="border-b border-slate-700 pb-2">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-plus-circle text-amber-400"></i> 1. Create Custom Plan
+            </h3>
+            <p class="text-[11px] text-slate-400">POST /subscriptions/plans</p>
+          </div>
+
+          <form onsubmit="event.preventDefault(); submitCreatePlan();" class="space-y-2 text-xs">
+            <div>
+              <label class="block text-slate-300 mb-0.5">Plan Code <span class="text-rose-400">*</span></label>
+              <input id="planInCode" type="text" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-amber-400 focus:outline-none" placeholder="e.g. PLAN-PLATINUM" />
+            </div>
+            <div>
+              <label class="block text-slate-300 mb-0.5">Plan Name <span class="text-rose-400">*</span></label>
+              <input id="planInName" type="text" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200 focus:outline-none" placeholder="e.g. Platinum All-Access VIP" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-slate-300 mb-0.5">Price ($) <span class="text-rose-400">*</span></label>
+                <input id="planInPrice" type="number" step="0.01" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200 focus:outline-none" placeholder="129.99" />
+              </div>
+              <div>
+                <label class="block text-slate-300 mb-0.5">Days Duration <span class="text-rose-400">*</span></label>
+                <input id="planInDays" type="number" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200 focus:outline-none" placeholder="90" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-slate-300 mb-0.5">Tier Category</label>
+              <select id="planInTier" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200 focus:outline-none">
+                <option value="SINGLE_CENTER">SINGLE_CENTER</option>
+                <option value="MULTI_CENTER_REGIONAL">MULTI_CENTER_REGIONAL</option>
+                <option value="ALL_ACCESS_NATIONAL">ALL_ACCESS_NATIONAL</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-300 mb-0.5">Allowed Facilities <span class="text-rose-400">*</span></label>
+              <input id="planInFacilities" type="text" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-cyan-400 focus:outline-none" placeholder="'FAC-DOWNTOWN,FAC-UPTOWN' or '*'" value="*" />
+            </div>
+            <button type="submit" class="w-full py-2 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-lg shadow transition mt-2">
+              Create Plan
+            </button>
+          </form>
+        </div>
+
+        <!-- Form 2: Assign Plan -->
+        <div class="bg-slate-800 rounded-2xl p-5 border border-slate-700 shadow-md space-y-3">
+          <div class="border-b border-slate-700 pb-2">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-user-check text-emerald-400"></i> 2. Assign Plan to Member
+            </h3>
+            <p class="text-[11px] text-slate-400">Triggers Feign check to Member Service!</p>
+          </div>
+
+          <form onsubmit="event.preventDefault(); submitAssignPlan();" class="space-y-3 text-xs">
+            <div>
+              <label class="block text-slate-300 mb-1">Member Database ID <span class="text-rose-400">*</span></label>
+              <input id="subInMemberId" type="number" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 font-mono text-emerald-400 focus:outline-none" placeholder="e.g. 1, 2, 3" />
+            </div>
+            <div>
+              <label class="block text-slate-300 mb-1">Plan Database ID <span class="text-rose-400">*</span></label>
+              <input id="subInPlanId" type="number" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 font-mono text-amber-400 focus:outline-none" placeholder="e.g. 1 (Bronze), 2 (Silver), 3 (Gold)" />
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <input id="subInAutoRenew" type="checkbox" checked class="w-4 h-4 rounded text-emerald-500 bg-slate-900 border-slate-700" />
+              <label for="subInAutoRenew" class="text-slate-300">Enable Auto-Renewal</label>
+            </div>
+            <button type="submit" class="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg shadow transition mt-4">
+              Assign Plan (POST /subscriptions/assign)
+            </button>
+          </form>
+
+          <!-- Quick Renewal Box -->
+          <div class="pt-3 border-t border-slate-700 space-y-2">
+            <h4 class="text-xs font-bold text-white flex items-center gap-1.5">
+              <i class="fa-solid fa-arrows-rotate text-indigo-400"></i> 3. Renew Subscription
+            </h4>
+            <div class="flex gap-2">
+              <input id="subInRenewId" type="number" class="w-28 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-slate-200" placeholder="Sub ID (e.g. 1)" />
+              <button onclick="submitRenewSubscription()" class="flex-1 py-1 px-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-lg text-xs">
+                Renew Plan
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Output Display Panel -->
+        <div class="bg-slate-800 rounded-2xl p-5 border border-slate-700 shadow-md space-y-2">
+          <div class="border-b border-slate-700 pb-2 flex justify-between items-center">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-code text-cyan-400"></i> Subscription Output
+            </h3>
+            <span id="subOutputStatus" class="text-xs px-2 py-0.5 rounded bg-slate-700 text-slate-400">No output</span>
+          </div>
+
+          <div class="text-xs font-mono space-y-2">
+            <div>
+              <span class="text-slate-400 text-[11px]">INPUT SENT:</span>
+              <pre id="subInputJson" class="bg-slate-950 p-2.5 rounded-lg border border-slate-700/60 text-emerald-400 overflow-x-auto h-28">{ "status": "Waiting for input" }</pre>
+            </div>
+            <div>
+              <span class="text-slate-400 text-[11px]">OUTPUT RECEIVED:</span>
+              <pre id="subOutputJson" class="bg-slate-950 p-2.5 rounded-lg border border-slate-700/60 text-cyan-400 overflow-x-auto h-40">{ "status": "Waiting" }</pre>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Active Subscriptions Table -->
+      <div class="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-md">
+        <div class="flex justify-between items-center mb-3">
+          <h4 class="font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-list-check text-emerald-400"></i> Active Member Subscriptions Live Table
+          </h4>
+          <button onclick="loadSubscriptions()" class="px-3 py-1 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs font-semibold text-slate-200">
+            <i class="fa-solid fa-arrows-rotate"></i> Refresh
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs text-slate-300">
+            <thead class="bg-slate-900/60 uppercase text-slate-400 border-b border-slate-700">
+              <tr>
+                <th class="py-2.5 px-3">ID</th>
+                <th class="py-2.5 px-3">Member Code</th>
+                <th class="py-2.5 px-3">Plan Name</th>
+                <th class="py-2.5 px-3">Tier</th>
+                <th class="py-2.5 px-3">Allowed Facilities</th>
+                <th class="py-2.5 px-3">End Date</th>
+                <th class="py-2.5 px-3">Renewals</th>
+                <th class="py-2.5 px-3">Status</th>
+              </tr>
+            </thead>
+            <tbody id="subsTableBody" class="divide-y divide-slate-700/50">
+              <tr><td colspan="8" class="text-center py-3 text-slate-500">Loading subscriptions...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 4: AUTHENTICATION (USER INPUT) ==================== -->
+    <div id="view-auth" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- User Authentication Form -->
+        <div class="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-md space-y-4">
+          <div class="border-b border-slate-700 pb-3 flex justify-between items-center">
+            <div>
+              <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-key text-cyan-400"></i> Manual Authentication &amp; JWT Issuer
+              </h3>
+              <p class="text-xs text-slate-400">Enter custom username &amp; password to generate signed JWT token.</p>
+            </div>
+            <div class="flex gap-1 text-xs">
+              <button onclick="setAuthMode('login')" id="btnAuthLogin" class="px-3 py-1 rounded-lg bg-cyan-600 text-white font-semibold">Login</button>
+              <button onclick="setAuthMode('register')" id="btnAuthReg" class="px-3 py-1 rounded-lg bg-slate-700 text-slate-300 font-semibold">Register</button>
+            </div>
+          </div>
+
+          <form onsubmit="event.preventDefault(); submitAuth();" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Enter Username <span class="text-rose-400">*</span></label>
+              <input id="authInUser" type="text" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-cyan-400 focus:outline-none focus:border-cyan-500" placeholder="e.g. admin or custom user" value="admin" />
+            </div>
+
+            <div id="authRegFields" class="hidden space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Enter Email <span class="text-rose-400">*</span></label>
+                <input id="authInEmail" type="email" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500" placeholder="e.g. user@pulsefit.com" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1">Select Role</label>
+                  <select id="authInRole" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500">
+                    <option value="ROLE_MEMBER">ROLE_MEMBER</option>
+                    <option value="ROLE_STAFF">ROLE_STAFF</option>
+                    <option value="ROLE_ADMIN">ROLE_ADMIN</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1">Facility ID</label>
+                  <input id="authInFacility" type="text" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-slate-200 focus:outline-none focus:border-cyan-500" placeholder="e.g. FAC-DOWNTOWN" />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Enter Password <span class="text-rose-400">*</span></label>
+              <input id="authInPass" type="password" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500" placeholder="e.g. admin123" value="admin123" />
+            </div>
+
+            <button type="submit" id="authSubmitBtn" class="w-full py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold rounded-xl shadow-lg transition text-xs flex items-center justify-center gap-2">
+              <i class="fa-solid fa-lock-open"></i> Submit Login (POST /auth/login)
+            </button>
+          </form>
+        </div>
+
+        <!-- Auth Output Display -->
+        <div class="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-md space-y-3">
+          <div class="border-b border-slate-700 pb-3 flex justify-between items-center">
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-code text-cyan-400"></i> Auth Service Response Output
+            </h3>
+            <span id="authOutputStatus" class="text-xs px-2.5 py-0.5 rounded bg-slate-700 text-slate-400">No output</span>
+          </div>
+
+          <div class="text-xs font-mono space-y-2">
+            <div>
+              <span class="text-slate-400">INPUT PAYLOAD SENT:</span>
+              <pre id="authInputJson" class="bg-slate-950 p-2.5 rounded-lg border border-slate-700/60 text-emerald-400 overflow-x-auto h-24">{ "status": "Waiting for submission" }</pre>
+            </div>
+            <div>
+              <span class="text-slate-400">OUTPUT TOKEN &amp; CLAIMS RECEIVED:</span>
+              <pre id="authOutputJson" class="bg-slate-950 p-2.5 rounded-lg border border-slate-700/60 text-cyan-400 overflow-x-auto h-44">{ "status": "Waiting" }</pre>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ==================== TAB 5: ANALYTICS & AUDIT LOGS ==================== -->
+    <div id="view-analytics" class="hidden space-y-6">
+      <!-- Query Facility Analytics by User Input -->
+      <div class="bg-slate-800 rounded-2xl p-5 border border-slate-700 shadow-md flex flex-wrap justify-between items-center gap-4">
+        <div>
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-filter text-indigo-400"></i> Query Facility Analytics (User Input)
+          </h3>
+          <p class="text-xs text-slate-400">Enter a facility ID to compute live footfall metrics, approval percentage, and denial breakdown.</p>
+        </div>
+        <div class="flex gap-2">
+          <input id="analyticsInFacility" type="text" value="FAC-DOWNTOWN" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-mono text-cyan-400" placeholder="e.g. FAC-DOWNTOWN" />
+          <button onclick="submitQueryAnalytics()" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition">
+            Query Analytics
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Analytics Metrics Output Display -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+          <div class="text-[11px] font-semibold text-slate-400">TOTAL SCANS AT FACILITY</div>
+          <div id="metricTotalScans" class="text-2xl font-black text-white mt-1">0</div>
+        </div>
+        <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+          <div class="text-[11px] font-semibold text-slate-400">GRANTED ENTRIES</div>
+          <div id="metricGranted" class="text-2xl font-black text-emerald-400 mt-1">0</div>
+        </div>
+        <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+          <div class="text-[11px] font-semibold text-slate-400">DENIED ENTRIES</div>
+          <div id="metricDenied" class="text-2xl font-black text-rose-400 mt-1">0</div>
+        </div>
+        <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+          <div class="text-[11px] font-semibold text-slate-400">ACCESS APPROVAL RATE</div>
+          <div id="metricApprovalRate" class="text-2xl font-black text-cyan-400 mt-1">0%</div>
+        </div>
+      </div>
+
+      <!-- Audit Stream -->
+      <div class="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-md">
+        <div class="flex justify-between items-center mb-3">
+          <h4 class="font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-list-check text-indigo-400"></i> Turnstile Visit Audit Stream (Attendance Service - Port 8084)
+          </h4>
+          <button onclick="loadAttendanceLogs()" class="px-3 py-1 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs font-semibold text-slate-200">
+            <i class="fa-solid fa-arrows-rotate"></i> Refresh
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs text-slate-300">
+            <thead class="bg-slate-900/60 uppercase text-slate-400 border-b border-slate-700">
+              <tr>
+                <th class="py-2.5 px-3">Time</th>
+                <th class="py-2.5 px-3">Member</th>
+                <th class="py-2.5 px-3">Facility</th>
+                <th class="py-2.5 px-3">Turnstile</th>
+                <th class="py-2.5 px-3">Plan Name</th>
+                <th class="py-2.5 px-3">Status</th>
+                <th class="py-2.5 px-3">Reason / Diagnostic Output</th>
+              </tr>
+            </thead>
+            <tbody id="attendanceTableBody" class="divide-y divide-slate-700/50">
+              <tr><td colspan="7" class="text-center py-3 text-slate-500">Loading audit records...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="bg-slate-950 border-t border-slate-800 py-4 px-6 text-center text-xs text-slate-500">
+    PulseFit Health Clubs &copy; 2026 | Enterprise Multi-Facility Membership &amp; Turnstile Attendance Tracking Platform
+  </footer>
+
+  <script>
+    const GATEWAY_URL = 'http://localhost:8080';
+    let jwtToken = localStorage.getItem('pulsefit_token') || '';
+    let currentRole = localStorage.getItem('pulsefit_role') || '';
+    let authMode = 'login';
+
+    window.onload = function() {
+      updateAuthUI();
+      loadMembers();
+      loadSubscriptions();
+      loadAttendanceLogs();
+    };
+
+    function updateAuthUI() {
+      const badge = document.getElementById('authStatusBadge');
+      if (jwtToken) {
+        badge.className = "px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5 font-medium";
+        badge.innerHTML = `<i class="fa-solid fa-lock-open"></i> Authenticated (${currentRole})`;
+      } else {
+        badge.className = "px-3 py-1.5 rounded-lg bg-red-500/20 text-red-400 border border-red-500/30 flex items-center gap-1.5 font-medium";
+        badge.innerHTML = `<i class="fa-solid fa-lock"></i> Not Logged In`;
+      }
+    }
+
+    function getAuthHeaders() {
+      const headers = { 'Content-Type': 'application/json' };
+      if (jwtToken) headers['Authorization'] = 'Bearer ' + jwtToken;
+      return headers;
+    }
+
+    function switchTab(tab) {
+      ['turnstile', 'members', 'subscriptions', 'auth', 'analytics'].forEach(t => {
+        document.getElementById('view-' + t).classList.add('hidden');
+        document.getElementById('tab-' + t).className = "px-4 py-2 rounded-xl text-slate-400 hover:text-white flex items-center gap-2";
+      });
+      document.getElementById('view-' + tab).classList.remove('hidden');
+      document.getElementById('tab-' + tab).className = "px-4 py-2 rounded-xl bg-emerald-600 text-white flex items-center gap-2 shadow";
+
+      if (tab === 'members') loadMembers();
+      if (tab === 'subscriptions') loadSubscriptions();
+      if (tab === 'analytics') { loadAttendanceLogs(); submitQueryAnalytics(); }
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const regFields = document.getElementById('authRegFields');
+      const btnLogin = document.getElementById('btnAuthLogin');
+      const btnReg = document.getElementById('btnAuthReg');
+      const submitBtn = document.getElementById('authSubmitBtn');
+
+      if (mode === 'register') {
+        regFields.classList.remove('hidden');
+        btnLogin.className = "px-3 py-1 rounded-lg bg-slate-700 text-slate-300 font-semibold";
+        btnReg.className = "px-3 py-1 rounded-lg bg-cyan-600 text-white font-semibold";
+        submitBtn.innerHTML = `<i class="fa-solid fa-user-plus"></i> Submit Registration (POST /auth/register)`;
+      } else {
+        regFields.classList.add('hidden');
+        btnLogin.className = "px-3 py-1 rounded-lg bg-cyan-600 text-white font-semibold";
+        btnReg.className = "px-3 py-1 rounded-lg bg-slate-700 text-slate-300 font-semibold";
+        submitBtn.innerHTML = `<i class="fa-solid fa-lock-open"></i> Submit Login (POST /auth/login)`;
+      }
+    }
+
+    // =========================================================================
+    // 1. TURNSTILE CHECK-IN (USER INPUT -> OUTPUT DISPLAY)
+    // =========================================================================
+    async function submitTurnstileCheckIn() {
+      const memberCode = document.getElementById('inMemberCode').value.trim();
+      const facilityId = document.getElementById('inFacilityId').value.trim();
+      const turnstileId = document.getElementById('inTurnstileId').value.trim() || 'TURNSTILE-01';
+
+      const payload = { memberCode, facilityId, turnstileId };
+      document.getElementById('turnstileInputJson').innerText = JSON.stringify(payload, null, 2);
+
+      const startTime = performance.now();
+      try {
+        const res = await fetch(`${GATEWAY_URL}/attendance/check-in`, {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify(payload)
+        });
+        const latency = Math.round(performance.now() - startTime);
+        document.getElementById('turnstileLatency').innerText = `Latency: ${latency} ms`;
+
+        const data = await res.json();
+        document.getElementById('turnstileOutputJson').innerText = JSON.stringify(data, null, 2);
+
+        const gateBox = document.getElementById('gateVisualBox');
+        const gateIcon = document.getElementById('gateIcon');
+        const gateHeadline = document.getElementById('gateHeadline');
+        const gateSubtext = document.getElementById('gateSubtext');
+        const statusBadge = document.getElementById('turnstileStatusBadge');
+
+        if (data.accessGranted) {
+          gateBox.className = "turnstile-granted my-4 rounded-2xl p-6 text-center text-white transition-all duration-300 flex flex-col items-center justify-center min-h-[160px]";
+          gateIcon.innerHTML = `<i class="fa-solid fa-circle-check text-5xl text-white"></i>`;
+          gateHeadline.innerText = "ACCESS GRANTED: GATE UNLOCKED";
+          gateSubtext.innerText = `Welcome, ${data.memberName}! Plan: ${data.planName || 'Active'} | Facility: ${data.facilityId}`;
+          statusBadge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30";
+          statusBadge.innerText = "Approved (200 OK)";
+        } else {
+          gateBox.className = "turnstile-denied my-4 rounded-2xl p-6 text-center text-white transition-all duration-300 flex flex-col items-center justify-center min-h-[160px]";
+          gateIcon.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-5xl text-white"></i>`;
+          gateHeadline.innerText = "ACCESS DENIED";
+          gateSubtext.innerText = data.reason || "Entry rejected by access control policy";
+          statusBadge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-400 border border-rose-500/30";
+          statusBadge.innerText = "Access Rejected";
+        }
+        loadAttendanceLogs();
+      } catch (err) {
+        document.getElementById('turnstileOutputJson').innerText = `Error: ${err.message}\nMake sure API Gateway (:8080) is running!`;
+      }
+    }
+
+    async function submitTurnstileCheckOut() {
+      const memberCode = document.getElementById('inMemberCode').value.trim();
+      const facilityId = document.getElementById('inFacilityId').value.trim();
+
+      const payload = { memberCode, facilityId };
+      document.getElementById('turnstileInputJson').innerText = JSON.stringify(payload, null, 2);
+
+      try {
+        const res = await fetch(`${GATEWAY_URL}/attendance/check-out`, {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        document.getElementById('turnstileOutputJson').innerText = JSON.stringify(data, null, 2);
+        loadAttendanceLogs();
+      } catch (err) {
+        document.getElementById('turnstileOutputJson').innerText = `Error: ${err.message}`;
+      }
+    }
+
+    // =========================================================================
+    // 2. CREATE MEMBER PROFILE (USER INPUT -> OUTPUT DISPLAY)
+    // =========================================================================
+    async function submitCreateMember() {
+      const memberCode = document.getElementById('memInCode').value.trim();
+      const fullName = document.getElementById('memInName').value.trim();
+      const email = document.getElementById('memInEmail').value.trim();
+      const phone = document.getElementById('memInPhone').value.trim();
+      const homeFacilityId = document.getElementById('memInFacility').value.trim();
+      const status = document.getElementById('memInStatus').value;
+      const medicalClearance = document.getElementById('memInClearance').checked;
+
+      const payload = { fullName, email, phone, homeFacilityId, status, medicalClearance };
+      if (memberCode) payload.memberCode = memberCode;
+
+      document.getElementById('memInputJson').innerText = JSON.stringify(payload, null, 2);
+
+      try {
+        const res = await fetch(`${GATEWAY_URL}/members`, {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        document.getElementById('memOutputStatus').innerText = res.status + " " + res.statusText;
+        document.getElementById('memOutputStatus').className = res.ok ? "text-xs px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400" : "text-xs px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-400";
+        document.getElementById('memOutputJson').innerText = JSON.stringify(data, null, 2);
+
+        if (res.ok) {
+          loadMembers();
+          alert(`Member created successfully! Code: ${data.memberCode}`);
+        }
+      } catch (err) {
+        document.getElementById('memOutputJson').innerText = `Error: ${err.message}`;
+      }
+    }
+
+    // =========================================================================
+    // 3. CREATE PLAN & ASSIGN PLAN (USER INPUT -> OUTPUT DISPLAY)
+    // =========================================================================
+    async function submitCreatePlan() {
+      const planCode = document.getElementById('planInCode').value.trim();
+      const name = document.getElementById('planInName').value.trim();
+      const price = parseFloat(document.getElementById('planInPrice').value);
+      const durationDays = parseInt(document.getElementById('planInDays').value);
+      const tier = document.getElementById('planInTier').value;
+      const allowedFacilityIds = document.getElementById('planInFacilities').value.trim();
+
+      const payload = { planCode, name, price, durationDays, tier, allowedFacilityIds };
+      document.getElementById('subInputJson').innerText = JSON.stringify(payload, null, 2);
+
+      try {
+        const res = await fetch(`${GATEWAY_URL}/subscriptions/plans`, {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        document.getElementById('subOutputStatus').innerText = res.status + " " + res.statusText;
+        document.getElementById('subOutputJson').innerText = JSON.stringify(data, null, 2);
+        if (res.ok) alert(`Plan created successfully: ${data.name}`);
+      } catch (err) {
+        document.getElementById('subOutputJson').innerText = `Error: ${err.message}`;
+      }
+    }
+
+    async function submitAssignPlan() {
+      const memberId = parseInt(document.getElementById('subInMemberId').value);
+      const planId = parseInt(document.getElementById('subInPlanId').value);
+      const autoRenew = document.getElementById('subInAutoRenew').checked;
+
+      const payload = { memberId, planId, autoRenew };
+      document.getElementById('subInputJson').innerText = JSON.stringify(payload, null, 2);
+
+      try {
+        const res = await fetch(`${GATEWAY_URL}/subscriptions/assign`, {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        document.getElementById('subOutputStatus').innerText = res.status + " " + res.statusText;
+        document.getElementById('subOutputJson').innerText = JSON.stringify(data, null, 2);
+        if (res.ok) {
+          loadSubscriptions();
+          alert(`Plan assigned to member! Subscription ID: #${data.id}`);
+        }
+      } catch (err) {
+        document.getElementById('subOutputJson').innerText = `Error: ${err.message}`;
+      }
+    }
+
+    async function submitRenewSubscription() {
+      const id = document.getElementById('subInRenewId').value.trim();
+      if (!id) return alert('Please enter a Subscription ID');
+
+      document.getElementById('subInputJson').innerText = `POST ${GATEWAY_URL}/subscriptions/${id}/renew`;
+
+      try {
+        const res = await fetch(`${GATEWAY_URL}/subscriptions/${id}/renew`, {
+          method: 'POST',
+          headers: getAuthHeaders()
+        });
+        const data = await res.json();
+        document.getElementById('subOutputStatus').innerText = res.status + " " + res.statusText;
+        document.getElementById('subOutputJson').innerText = JSON.stringify(data, null, 2);
+        if (res.ok) {
+          loadSubscriptions();
+          alert(`Subscription #${id} renewed until ${data.endDate}!`);
+        }
+      } catch (err) {
+        document.getElementById('subOutputJson').innerText = `Error: ${err.message}`;
+      }
+    }
+
+    // =========================================================================
+    // 4. AUTHENTICATION (USER INPUT -> OUTPUT DISPLAY)
+    // =========================================================================
+    async function submitAuth() {
+      const username = document.getElementById('authInUser').value.trim();
+      const password = document.getElementById('authInPass').value.trim();
+
+      let url = `${GATEWAY_URL}/auth/login`;
+      let payload = { username, password };
+
+      if (authMode === 'register') {
+        url = `${GATEWAY_URL}/auth/register`;
+        payload.email = document.getElementById('authInEmail').value.trim();
+        payload.role = document.getElementById('authInRole').value;
+        payload.facilityId = document.getElementById('authInFacility').value.trim();
+      }
+
+      document.getElementById('authInputJson').innerText = JSON.stringify(payload, null, 2);
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        document.getElementById('authOutputStatus').innerText = res.status + " " + res.statusText;
+        document.getElementById('authOutputJson').innerText = JSON.stringify(data, null, 2);
+
+        if (res.ok && data.token) {
+          jwtToken = data.token;
+          currentRole = data.role;
+          localStorage.setItem('pulsefit_token', jwtToken);
+          localStorage.setItem('pulsefit_role', currentRole);
+          updateAuthUI();
+          alert(`Authentication successful! Logged in as ${data.username} (${data.role})`);
+        }
+      } catch (err) {
+        document.getElementById('authOutputJson').innerText = `Error: ${err.message}`;
+      }
+    }
+
+    // =========================================================================
+    // 5. ANALYTICS & AUDIT LOGS
+    // =========================================================================
+    async function submitQueryAnalytics() {
+      const facilityId = document.getElementById('analyticsInFacility').value.trim() || 'FAC-DOWNTOWN';
+      try {
+        const res = await fetch(`${GATEWAY_URL}/attendance/analytics/facility/${facilityId}`, { headers: getAuthHeaders() });
+        if (!res.ok) return;
+        const data = await res.json();
+        document.getElementById('metricTotalScans').innerText = data.totalCheckInAttempts;
+        document.getElementById('metricGranted').innerText = data.grantedVisits;
+        document.getElementById('metricDenied').innerText = data.deniedVisits;
+        document.getElementById('metricApprovalRate').innerText = `${data.accessApprovalRate}%`;
+      } catch (e) {
+        console.error('Error querying analytics:', e);
+      }
+    }
+
+    async function loadMembers() {
+      try {
+        const res = await fetch(`${GATEWAY_URL}/members`, { headers: getAuthHeaders() });
+        if (!res.ok) return;
+        const members = await res.json();
+        const tbody = document.getElementById('membersTableBody');
+        tbody.innerHTML = '';
+        members.forEach(m => {
+          const row = document.createElement('tr');
+          row.className = "hover:bg-slate-700/30 transition";
+          row.innerHTML = `
+            <td class="py-2.5 px-3 font-mono text-slate-400">#${m.id}</td>
+            <td class="py-2.5 px-3 font-mono font-semibold text-cyan-400">${m.memberCode}</td>
+            <td class="py-2.5 px-3 font-medium text-white">${m.fullName}</td>
+            <td class="py-2.5 px-3 text-slate-400">${m.email}</td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-slate-700 text-xs">${m.homeFacilityId}</span></td>
+            <td class="py-2.5 px-3">${m.medicalClearance ? '<span class="text-emerald-400 font-semibold"><i class="fa-solid fa-check"></i> Cleared</span>' : '<span class="text-rose-400 font-semibold"><i class="fa-solid fa-xmark"></i> Pending</span>'}</td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-xs ${m.status === 'ACTIVE' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">${m.status}</span></td>
+          `;
+          tbody.appendChild(row);
+        });
+      } catch (e) {
+        console.error('Error loading members table:', e);
+      }
+    }
+
+    async function loadSubscriptions() {
+      try {
+        const res = await fetch(`${GATEWAY_URL}/subscriptions`, { headers: getAuthHeaders() });
+        if (!res.ok) return;
+        const subs = await res.json();
+        const tbody = document.getElementById('subsTableBody');
+        tbody.innerHTML = '';
+        subs.forEach(s => {
+          const row = document.createElement('tr');
+          row.className = "hover:bg-slate-700/30 transition";
+          row.innerHTML = `
+            <td class="py-2.5 px-3 font-mono text-slate-400">#${s.id}</td>
+            <td class="py-2.5 px-3 font-mono font-semibold text-cyan-400">${s.memberCode}</td>
+            <td class="py-2.5 px-3 font-medium text-white">${s.planName}</td>
+            <td class="py-2.5 px-3 font-mono text-xs text-slate-300">${s.planTier}</td>
+            <td class="py-2.5 px-3 font-mono text-xs text-amber-400">${s.allowedFacilityIds}</td>
+            <td class="py-2.5 px-3 font-mono text-slate-300">${s.endDate}</td>
+            <td class="py-2.5 px-3 font-semibold">${s.renewalCount}</td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-xs ${s.status === 'ACTIVE' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">${s.status}</span></td>
+          `;
+          tbody.appendChild(row);
+        });
+      } catch (e) {
+        console.error('Error loading subscriptions table:', e);
+      }
+    }
+
+    async function loadAttendanceLogs() {
+      try {
+        const res = await fetch(`${GATEWAY_URL}/attendance/all`, { headers: getAuthHeaders() });
+        if (!res.ok) return;
+        const logs = await res.json();
+        const tbody = document.getElementById('attendanceTableBody');
+        tbody.innerHTML = '';
+
+        logs.forEach(l => {
+          const row = document.createElement('tr');
+          row.className = "hover:bg-slate-700/30 transition";
+          row.innerHTML = `
+            <td class="py-2.5 px-3 font-mono text-slate-400">${new Date(l.checkInTime).toLocaleTimeString()}</td>
+            <td class="py-2.5 px-3"><span class="font-mono text-cyan-400">${l.memberCode}</span> <span class="text-slate-400">(${l.memberName || 'N/A'})</span></td>
+            <td class="py-2.5 px-3 font-mono text-slate-300">${l.facilityId}</td>
+            <td class="py-2.5 px-3 font-mono text-slate-400">${l.turnstileId || 'TURNSTILE-01'}</td>
+            <td class="py-2.5 px-3 text-slate-300">${l.planName || 'N/A'}</td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-xs font-bold ${l.status === 'GRANTED' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">${l.status}</span></td>
+            <td class="py-2.5 px-3 text-slate-300 max-w-xs truncate" title="${l.accessResultReason}">${l.accessResultReason}</td>
+          `;
+          tbody.appendChild(row);
+        });
+      } catch (e) {
+        console.error('Error loading attendance logs:', e);
+      }
+    }
+  </script>
+</body>
+</html>

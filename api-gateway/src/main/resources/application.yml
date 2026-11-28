@@ -1,0 +1,61 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  main:
+    web-application-type: reactive
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        - id: auth-service
+          uri: lb://auth-service
+          predicates:
+            - Path=/auth/**, /api/auth/**
+          filters:
+            - RewritePath=/api/auth(?<segment>/?.*), /auth$\{segment}
+
+        - id: member-service
+          uri: lb://member-service
+          predicates:
+            - Path=/members/**, /api/members/**
+          filters:
+            - RewritePath=/api/members(?<segment>/?.*), /members$\{segment}
+
+        - id: subscription-service
+          uri: lb://subscription-service
+          predicates:
+            - Path=/subscriptions/**, /api/subscriptions/**
+          filters:
+            - RewritePath=/api/subscriptions(?<segment>/?.*), /subscriptions$\{segment}
+
+        - id: attendance-service
+          uri: lb://attendance-service
+          predicates:
+            - Path=/attendance/**, /api/attendance/**
+          filters:
+            - RewritePath=/api/attendance(?<segment>/?.*), /attendance$\{segment}
+
+jwt:
+  secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+
+eureka:
+  instance:
+    hostname: localhost
+    prefer-ip-address: false
+  client:
+    service-url:
+      defaultZone: http://localhost:8762/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
