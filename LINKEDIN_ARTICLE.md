@@ -51,7 +51,7 @@ We verified the complete flow through both automated scripts, an interactive con
 
 ---
 
-🔗 **GitHub Repository:** https://github.com/your-username/pulsefit-platform  
+🔗 **GitHub Repository:** https://github.com/bhanuprakashreddypingali-coder/pulsefit-platform  
 📊 **Architecture Stack:** Spring Boot 3.2 | Spring Cloud Gateway | Netflix Eureka | OpenFeign | MySQL 8.0 | Docker Compose | Java 21  
 
 A special thanks to our professors and mentors for guiding this distributed systems review!
